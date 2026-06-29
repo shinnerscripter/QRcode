@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gerador de QR Code</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
+    </script>
+    <style>
+        /* Reset e base */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px 35px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+            max-width: 460px;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        h2 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1a2634;
+            margin-bottom: 4px;
+            letter-spacing: -0.3px;
+        }
+
+        .subtitle {
+            color: #5b6f82;
+            font-size: 15px;
+            margin-bottom: 25px;
+            border-left: 4px solid #007bff;
+            padding-left: 12px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .input-group label {
+            font-weight: 500;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border 0.2s, box-shadow 0.2s;
+            background-color: #f9fafb;
+            outline: none;
+        }
+
+        .input-row input:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.15);
+            background-color: #ffffff;
+        }
+
+        .input-row input::placeholder {
+            color: #a0b3c9;
+        }
+
+        .btn-clear {
+            background: #f1f3f5;
+            border: none;
+            border-radius: 12px;
+            padding: 0 18px;
+            font-size: 20px;
+            cursor: pointer;
+            color: #5b6f82;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-clear:hover {
+            background: #e2e8f0;
+        }
+
+        .error-message {
+            color: #e53e3e;
+            font-size: 13px;
+            min-height: 20px;
+            margin-top: -4px;
+            margin-bottom: 6px;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-generate {
+            background-color: #007bff;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-generate:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 123, 255, 0.35);
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-download {
+            background-color: #28a745;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3);
+            display: none;
+            /* controlado via JS */;
+        }
+
+        .btn-download:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(40, 167, 69, 0.35);
+        }
+
+        .btn-download:active {
+            transform: translateY(0);
+        }
+
+        .btn-download.show {
+            display: inline-flex;
+            animation: fadeSlideIn 0.4s ease;
+        }
+
+        @keyframes fadeSlideIn {
+            0% {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Área do QR Code */
+        .qrcode-wrapper {
+            margin: 25px 0 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 140px;
+            position: relative;
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #ffffff;
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            min-width: 200px;
+            min-height: 200px;
+        }
+
+        #qrcode img,
+        #qrcode canvas {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .status-badge {
+            margin-top: 14px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #28a745;
+            background: #e6f9ed;
+            padding: 6px 18px;
+            border-radius: 30px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            display: inline-block;
+        }
+
+        .status-badge.show {
+            opacity: 1;
+        }
+
+        .spinner {
+            display: none;
+            width: 28px;
+            height: 28px;
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        .spinner.active {
+            display: block;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #8a9aa8;
+            text-align: center;
+            border-top: 1px solid #edf2f7;
+            padding-top: 18px;
+        }
+
+        /* Responsividade */
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            h2 {
+                font-size: 24px;
+            }
+            .input-row input {
+                font-size: 15px;
+                padding: 12px 14px;
+            }
+            .btn {
+                font-size: 15px;
+                padding: 12px;
+            }
+            .btn-clear {
+                padding: 0 14px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>📱 QR Code</h2>
+        <div class="subtitle">Digite um texto ou link para gerar</div>
+
+        <!-- Campo de entrada -->
+        <div class="input-group">
+            <label for="text-input">Conteúdo</label>
+            <div class="input-row">
+                <input
+                type="text"
+                id="text-input"
+                placeholder="Ex: https://meusite.com ou qualquer texto"
+                autofocus
+                />
+                <button class="btn-clear" id="clear-btn" aria-label="Limpar campo">✕</button>
+            </div>
+            <div class="error-message" id="error-msg"></div>
+        </div>
+
+        <!-- Ações -->
+        <div class="actions">
+            <button class="btn btn-generate" id="generate-btn">⚡ Gerar QR Code</button>
+            <button class="btn btn-download" id="download-btn">⬇️ Baixar Imagem</button>
+        </div>
+
+        <!-- Área do QR Code -->
+        <div class="qrcode-wrapper">
+            <div id="qrcode">
+                <div class="spinner" id="spinner"></div>
+            </div>
+            <span class="status-badge" id="status-badge">✓ Gerado!</span>
+        </div>
+
+        <div class="footer-note">
+            O QR Code é gerado no seu navegador · Nenhum dado é enviado
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // Elementos
+            const textInput = document.getElementById('text-input');
+            const generateBtn = document.getElementById('generate-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const errorMsg = document.getElementById('error-msg');
+            const qrContainer = document.getElementById('qrcode');
+            const statusBadge = document.getElementById('status-badge');
+            const spinner = document.getElementById('spinner');
+
+            let qrInstance = null;
+            let currentText = '';
+
+            // Limpar mensagem de erro ao digitar
+            textInput.addEventListener('input', () => {
+                errorMsg.textContent = '';
+            });
+
+            // Botão limpar
+            clearBtn.addEventListener('click', () => {
+                textInput.value = '';
+                textInput.focus();
+                errorMsg.textContent = '';
+                clearQRCode();
+            });
+
+            // Gerar QR Code (via clique ou Enter)
+            function handleGenerate() {
+                const text = textInput.value.trim();
+                if (!text) {
+                    errorMsg.textContent = '⚠️ Por favor, insira um texto ou link.';
+                    textInput.focus();
+                    return;
+                }
+
+                // Mostrar spinner e desabilitar botão
+                spinner.classList.add('active');
+                generateBtn.disabled = true;
+                generateBtn.textContent = '⏳ Gerando...';
+                errorMsg.textContent = '';
+                statusBadge.classList.remove('show');
+
+                // Simula um pequeno delay para feedback (a geração é instantânea)
+                setTimeout(() => {
+                    try {
+                        // Limpa o container (exceto spinner)
+                        const existingImg = qrContainer.querySelector('img');
+                        const existingCanvas = qrContainer.querySelector('canvas');
+                        if (existingImg) existingImg.remove();
+                        if (existingCanvas) existingCanvas.remove();
+
+                        // Cria o QR Code
+                        qrInstance = new QRCode(qrContainer, {
+                            text: text,
+                            width: 256,
+                            height: 256,
+                            colorDark: '#1a2634',
+                            colorLight: '#ffffff',
+                            correctLevel: QRCode.CorrectLevel.H,
+                        });
+
+                        currentText = text;
+                        // Mostra badge de sucesso
+                        statusBadge.classList.add('show');
+                        // Mostra botão de download
+                        downloadBtn.classList.add('show');
+
+                    } catch (err) {
+                        errorMsg.textContent = '❌ Erro ao gerar QR Code. Tente novamente.';
+                        console.error(err);
+                    } finally {
+                        spinner.classList.remove('active');
+                        generateBtn.disabled = false;
+                        generateBtn.innerHTML = '⚡ Gerar QR Code';
+                    }
+                }, 300);
+            }
+
+            // Limpar QR Code e ocultar elementos
+            function clearQRCode() {
+                const imgs = qrContainer.querySelectorAll('img, canvas');
+                imgs.forEach(el => el.remove());
+                statusBadge.classList.remove('show');
+                downloadBtn.classList.remove('show');
+                qrInstance = null;
+                currentText = '';
+                spinner.classList.remove('active');
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '⚡ Gerar QR Code';
+            }
+
+            // Download
+            function downloadQR() {
+                if (!qrInstance) {
+                    errorMsg.textContent = '⚠️ Gere o QR Code primeiro.';
+                    return;
+                }
+
+                let imageSrc = null;
+                const img = qrContainer.querySelector('img');
+                const canvas = qrContainer.querySelector('canvas');
+
+                if (img && img.src) {
+                    imageSrc = img.src;
+                } else if (canvas) {
+                    imageSrc = canvas.toDataURL('image/png');
+                }
+
+                if (imageSrc) {
+                    const link = document.createElement('a');
+                    link.href = imageSrc;
+                    link.download = 'qrcode.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } else {
+                    errorMsg.textContent = '❌ Não foi possível obter a imagem. Tente gerar novamente.';
+                }
+            }
+
+            // Eventos
+            generateBtn.addEventListener('click', handleGenerate);
+            downloadBtn.addEventListener('click', downloadQR);
+            textInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleGenerate();
+                }
+            });
+
+            // Ao clicar no badge ou no QR, podemos baixar? (opcional)
+            // Deixamos apenas o botão.
+
+            // Inicialmente, esconder botão download e badge
+            downloadBtn.classList.remove('show');
+            statusBadge.classList.remove('show');
+
+            // Se houver texto salvo no campo ao carregar? Não.
+
+            console.log('✅ Gerador de QR Code carregado com sucesso!');
+        })();
+    </script>
+</body>
+</html>
